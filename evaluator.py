@@ -73,6 +73,9 @@ MODEL_META = {
     "qwen3:14b":          {"params_b": 14,  "context_max": 128000, "human_eval": 87, "mmlu": 80, "multilingual": True,  "notes": "Dense, Alibaba"},
     "qwen3:32b":          {"params_b": 32,  "context_max": 128000, "human_eval": 92, "mmlu": 83, "multilingual": True,  "notes": "Dense, Alibaba"},
     "phi4":               {"params_b": 14,  "context_max": 16000,  "human_eval": 82, "mmlu": 84, "multilingual": True,  "notes": "Dense, Microsoft"},
+    "phi4-mini":          {"params_b": 3.8, "context_max": 128000, "human_eval": 70, "mmlu": 72, "multilingual": True,  "notes": "Dense, Microsoft"},
+    "gemma2:2b":          {"params_b": 2,   "context_max": 8192,   "human_eval": 51, "mmlu": 52, "multilingual": True,  "notes": "Dense, Google"},
+    "qwen2.5:7b":         {"params_b": 7,   "context_max": 128000, "human_eval": 80, "mmlu": 79, "multilingual": True,  "notes": "Dense, Alibaba"},
     "phi3.5":             {"params_b": 3.8, "context_max": 128000, "human_eval": 70, "mmlu": 69, "multilingual": True,  "notes": "Dense, Microsoft"},
     "mistral-small3.2":   {"params_b": 24,  "context_max": 128000, "human_eval": 81, "mmlu": 81, "multilingual": True,  "notes": "Dense, Mistral AI"},
     "mistral":            {"params_b": 7,   "context_max": 32000,  "human_eval": 73, "mmlu": 60, "multilingual": False, "notes": "Dense, Mistral AI"},
@@ -96,6 +99,9 @@ CANDIDATES = [
     {"tag": "qwen3:8b",             "priority": 2, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Coding", "Allgemein", "Multilingual"], "reason": "Qwen3 8B: schnell und trotzdem solide Qualität"},
     {"tag": "deepseek-r1:14b",      "priority": 2, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Allgemein"],                 "reason": "DeepSeek R1: starkes Reasoning-Modell"},
     {"tag": "llama3.3:70b",         "priority": 3, "expected_class": "Comfortable oder Slow",    "categories": ["Allgemein", "Coding"],                 "reason": "Stärkste Llama-Generation — nur sinnvoll wenn VRAM reicht"},
+    {"tag": "phi4-mini",            "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Multilingual"],              "reason": "Microsoft Phi-4-mini: 3.8B, stark in Coding+Multilingual trotz kleiner Größe"},
+    {"tag": "gemma2:2b",            "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Effizienz"],                           "reason": "Google Gemma 2 2B: Baseline-Effizienz, sehr niedriger RAM-Bedarf"},
+    {"tag": "qwen2.5:7b",           "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "Alibaba Qwen2.5 7B: gutes Coding+Reasoning, 128K Kontext"},
 ]
 
 # Qualitätstests — feste Fragen mit automatisch prüfbaren Antworten
