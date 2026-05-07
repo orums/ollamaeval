@@ -1,2 +1,26 @@
-# omit folders
-.spyproject
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# uv
+uv.lock
+
+# IDE / Tools
+.spyproject/
+.claude/
+*.code-workspace
+
+# Daten — lokal, nicht ins Repo
+*.csv
+*.json
+*.xlsx
+*.docx
+*.txt
+*.html
+*.log
+
+# Ausnahmen: Dokumentation gehört ins Repo
+!CLAUDE.md
+!ANLEITUNG.md
+!README.md
