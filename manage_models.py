@@ -20,11 +20,33 @@ Liste installierter Modelle:
 
 import argparse
 import json
+import os
 import sys
 import time
+from datetime import date
 
 import requests
 from config import TARGET_OLLAMA, API_TIMEOUT
+
+DB_FILE = "ollamawd_data.json"
+
+
+def _mark_excluded_in_db(tag, reason="manuell gelöscht"):
+    """Trägt das Modell im JSON als excluded ein (minimale Felder, keine Benchmark-Daten)."""
+    if not os.path.exists(DB_FILE):
+        return
+    with open(DB_FILE, encoding="utf-8") as f:
+        db = json.load(f)
+    model = db.setdefault("models", {}).setdefault(tag, {})
+    model.update({
+        "status":          "excluded",
+        "excluded_reason": reason,
+        "excluded_date":   date.today().isoformat(),
+    })
+    tmp = DB_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, DB_FILE)
 
 BASE_URL     = TARGET_OLLAMA
 PULL_TIMEOUT = 3600  # Downloads können sehr lang dauern
@@ -187,7 +209,8 @@ def cmd_delete(tags, base_url=BASE_URL):
         if not is_installed(tag, installed):
             print(f"  Nicht installiert (übersprungen): {tag}")
             continue
-        delete_model(tag, base_url)
+        if delete_model(tag, base_url):
+            _mark_excluded_in_db(tag)
 
 
 # ---------------------------------------------------------------------------

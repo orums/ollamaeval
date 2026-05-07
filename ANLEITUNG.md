@@ -17,33 +17,43 @@ Dieses Toolkit bewertet lokal installierte Ollama-Modelle auf dem **Geekom A9** 
 
 ---
 
+## Dateistruktur
+
+| Datei | Rolle |
+| --- | --- |
+| `evaluator.py` | Zentrale Klasse `OllamaEvaluator` — alle Funktionen |
+| `run_all.py` | Einstiegspunkt für den vollständigen Durchlauf |
+| `config.py` | Automatische Host-Erkennung, URLs, Kontextgrössen |
+| `ollamawd_data.json` | Zentrale Datenbank (JSON, nicht im Git) |
+| `evaluation_report.md` | Bericht (wird automatisch erzeugt) |
+
+---
+
 ## Schnellstart
+
+### Auf dem Geekom A9 (Ubuntu) — empfohlen
+
+```bash
+ssh gfu@gkom
+cd ~/Projects/ollamawd
+
+# Kompletter Durchlauf im Hintergrund (Terminal kann danach geschlossen werden)
+nohup ~/.local/bin/uv run run_all.py > run_all.log 2>&1 &
+
+# Log verfolgen
+tail -f ~/Projects/ollamawd/run_all.log
+```
 
 ### Vom Desktop (Windows)
 
 ```powershell
 cd c:\Users\annet\Dokumente\GitHub\ollamawd
 
-# Nur Auswertung der vorhandenen CSV (~1 Min.)
-uv run enrich_models.py
-uv run evaluate_models.py
-uv run report.py
-
-# Kompletter Durchlauf (stundenlang, alle Schritte automatisch)
+# Kompletter Durchlauf
 uv run run_all.py
-```
 
-### Auf dem Geekom A9 (Ubuntu)
-
-```bash
-ssh gfu@192.168.1.15
-cd ~/Projects/ollamawd
-
-# Nur Auswertung
-~/.local/bin/uv run report.py
-
-# Kompletter Durchlauf im Hintergrund (Terminal kann geschlossen werden)
-nohup ~/.local/bin/uv run run_all.py > run_all.log 2>&1 &
+# Nur Bericht neu erstellen
+uv run evaluator.py report
 ```
 
 ---
@@ -51,16 +61,13 @@ nohup ~/.local/bin/uv run run_all.py > run_all.log 2>&1 &
 ## Log verfolgen
 
 ```bash
-ssh gfu@192.168.1.15
+ssh gfu@gkom
 
 # run_all.py Log live verfolgen (Ctrl+C beendet nur tail, Prozess läuft weiter)
 tail -f ~/Projects/ollamawd/run_all.log
 
-# Benchmark-Log verfolgen
-tail -f ~/Projects/ollamawd/benchmark_gpu.log
-
 # Prüfen ob ein Prozess noch läuft
-ps aux | grep -E 'run_all|benchmark'
+ps aux | grep -E 'run_all|evaluator'
 
 # GPU-Auslastung und geladene Modelle prüfen
 ollama ps
@@ -69,15 +76,39 @@ cat /sys/class/drm/card0/device/mem_info_vram_used
 
 ---
 
-## CSV-Dateien
+## Einzelne Schritte aufrufen
 
-| Datei | Erstellt von | Inhalt |
-|---|---|---|
-| `192-168-1-15.csv` | Desktop → benchmark.py | Messwerte vom Desktop aus |
-| `GKOM.csv` | Geekom A9 → benchmark.py | Messwerte lokal auf dem A9 (GPU) |
-| `192-168-1-15_enriched.csv` oder `GKOM_enriched.csv` | enrich_models.py | Angereicherte CSV mit Metadaten |
+```bash
+# Metadaten aus Ollama-API + Lookup ergänzen
+uv run evaluator.py enrich
 
-Der Dateiname richtet sich nach dem Hostnamen des aufrufenden Rechners. Auf dem Geekom A9 heisst die CSV `GKOM.csv`.
+# Fehlende Benchmarks nachholen
+uv run evaluator.py benchmark
+
+# Qualitätstests (Reasoning, Deutsch, Coding)
+uv run evaluator.py quality
+
+# Scoring + Auswertungsmatrix
+uv run evaluator.py evaluate
+
+# Bericht erzeugen (evaluation_report.md)
+uv run evaluator.py report
+
+# Löschvorschläge ausgeben
+uv run evaluator.py suggest
+
+# Neue Kandidaten anzeigen
+uv run evaluator.py candidates
+
+# Neue Modelle herunterladen (Prio 1+2)
+uv run evaluator.py download
+
+# Modell dauerhaft ausschliessen (wird nicht mehr vorgeschlagen)
+uv run evaluator.py exclude MODELLNAME "Begründung"
+
+# CSV-Datei importieren (Migration)
+uv run evaluator.py import DATEI.csv
+```
 
 ---
 
@@ -85,47 +116,51 @@ Der Dateiname richtet sich nach dem Hostnamen des aufrufenden Rechners. Auf dem 
 
 | Schritt | Was passiert | Dauer (GPU) |
 |---|---|---|
-| 1 | Metadaten ergänzen (`enrich_models.py`) | ~1 Min. |
-| 2 | Fehlende Benchmarks nachholen | ~2–5 Min. pro Modell |
-| 3 | Auswertung + Scoring (`evaluate_models.py`) | <1 Min. |
-| 4 | Löschvorschläge ausgeben (`suggest_deletions.py`) | <1 Min. |
-| 5 | Neue Modelle suchen (`find_new_models.py`) | ~1 Min. |
-| 6 | Neue Modelle herunterladen (`download_models.py`) | 30–120 Min. je nach Netz |
-| 7 | Neue Modelle benchmarken | ~2–5 Min. pro Modell |
-| 8 | Finale Auswertung + Bericht (`report.py`) | <1 Min. |
+| 1 | CSV-Migration (nur beim ersten Start) | < 1 Min. |
+| 2 | Metadaten ergänzen | ~ 1 Min. |
+| 3 | Fehlende Benchmarks nachholen | ~ 2–8 Min. pro Modell |
+| 4 | Scoring + Auswertungsmatrix | < 1 Min. |
+| 5 | Löschvorschläge ausgeben | < 1 Min. |
+| 6 | Neue Kandidaten suchen | < 1 Min. |
+| 7 | Neue Modelle herunterladen (Prio 1+2) | 30–120 Min. je nach Netz |
+| 8 | Neue Modelle benchmarken | ~ 2–8 Min. pro Modell |
+| 9 | Qualitätstests (Reasoning, Deutsch, Coding) | ~ 5 Min. pro Modell |
+| 10 | Abschlussbericht schreiben | < 1 Min. |
 
-**Gesamtdauer mit GPU:** 1–3 Stunden (vorher ohne GPU: 3–8 Stunden).
+**Gesamtdauer mit GPU:** 1–4 Stunden.
 
 ---
 
-## Einzelne Skripte
+## Datenbank (`ollamawd_data.json`)
 
-### `enrich_models.py` — Metadaten ergänzen
+Die JSON-Datenbank speichert alle Messwerte und Modell-Metadaten persistent. Modelle behalten ihren Status auch wenn sie gelöscht werden — ausgeschlossene Modelle werden nie wieder vorgeschlagen.
 
-Liest die Benchmark-CSV und ergänzt HumanEval, MMLU, VRAM-Schätzung, Quantisierung etc.
+### Modell-Lifecycle
 
-```bash
-uv run enrich_models.py
-# Ausgabe: GKOM_enriched.csv (auf A9) / 192-168-1-15_enriched.csv (Desktop)
+```
+untested → smoke_test → benchmarked → quality_tested → active / excluded
 ```
 
-Quellen:
-- Lokales Ollama (`/api/show`) — Quantisierung, Parameterzahl
-- Remote Ollama auf Geekom A9 — installierte Modellliste (nur vom Desktop)
-- Eingebettete Lookup-Tabelle — HumanEval, MMLU, Multilingual-Flag
+| Status | Bedeutung |
+|---|---|
+| `untested` | Neu installiert, noch nichts geprüft |
+| `smoke_test` | Kurzer Lauftest bestanden |
+| `benchmarked` | TPS-Messungen für alle Kontextgrössen abgeschlossen |
+| `quality_tested` | Qualitätstests (Deutsch, Reasoning, Coding) abgeschlossen |
+| `active` | Vollständig bewertet, produktiv nutzbar |
+| `excluded` | Dauerhaft ausgeschlossen, wird nie wieder vorgeschlagen |
 
-### `evaluate_models.py` — Scoring und Auswertungsmatrix
-
-Berechnet Score je Modell und erstellt die Matrix **Kategorie × TPS-Klasse**.
+### Modell dauerhaft ausschliessen
 
 ```bash
-uv run evaluate_models.py
-# Ausgabe: evaluation_results.json + Konsolenausgabe
+uv run evaluator.py exclude gemma3:27b "dominiert durch gemma4"
 ```
 
-**Kategorien:** Coding, Allgemein, Multilingual, Effizienz
+---
 
-**Geschwindigkeitsklassen:**
+## Auswertung
+
+### Geschwindigkeitsklassen
 
 | Klasse | TPS | Einsatz |
 |---|---|---|
@@ -134,93 +169,65 @@ uv run evaluate_models.py
 | Snappy | 30–50 | Echtzeit, kurze Abfragen |
 | Ultra | > 50 | Kleinmodelle |
 
-**Score-Formel:**
-```
+Modelle unter 5 TPS werden vom Scoring ausgeschlossen.
+
+### Kategorien
+
+| Kategorie | Metrik |
+|---|---|
+| Coding | HumanEval (%) |
+| Allgemein / Chat | MMLU (%) |
+| Multilingual | MMLU (%) + Multilingual-Bonus |
+| Effizienz | Score / VRAM_GB |
+
+### Score-Formel
+
+```text
 Score = 0.90 × Qualität + 0.10 × (1 - Ladezeit_norm)
 ```
-Qualität = HumanEval (Coding) oder MMLU (Allgemein/Multilingual), normiert 0–1.
-Modelle unter 5 TPS werden ausgeschlossen.
 
-### `suggest_deletions.py` — Löschvorschläge
+Kontextgrössen: `[32768, 65536]`  
+Benchmark-Timeout: 240s pro Messung
 
-Findet Modelle die von einem anderen in **beiden** Dimensionen (TPS und Qualität) übertroffen werden (Pareto-Dominanz). Löscht nichts automatisch.
+---
 
-```bash
-uv run suggest_deletions.py
-# Gibt ollama rm-Befehle zur manuellen Ausführung aus
-```
+## Qualitätstests
 
-### `find_new_models.py` — Neue Kandidaten suchen
+Pro Modell werden 11 Tests in drei Kategorien ausgeführt:
 
-Vergleicht installierte Modelle mit einer Kandidatenliste und zeigt was noch fehlt.
+| Kategorie | Tests | Prüfung |
+|---|---|---|
+| Reasoning (5) | Mathe, Logik, Schlussfolgerung | Antwort enthält korrekte Zahl/Wort |
+| Deutsch (3) | Grammatik, Zusammenfassung, Sprachkenntnis | Schlüsselwort vorhanden / Mindestlänge |
+| Coding (3) | Funktionsschreiben, Python-Output | Code/Ergebnis korrekt |
 
-```bash
-uv run find_new_models.py
-```
-
-**Kandidatenliste** (eingebettet in `find_new_models.py`, bei Bedarf erweiterbar):
-
-| Modell | Prio | Erw. Klasse | Stärke |
-|---|---|---|---|
-| `qwen3:32b` | Hoch | Comfortable | Coding + Multilingual |
-| `qwen3:14b` | Hoch | Fast | Allrounder |
-| `phi4:latest` | Hoch | Fast | Effizient, Multilingual |
-| `mistral-small3.2:24b` | Hoch | Fast | Deutsch/Multilingual |
-| `gemma3:27b` | Mittel | Comfortable | Allgemein |
-| `qwen3:8b` | Mittel | Snappy | Schnell + solide |
-| `deepseek-r1:14b` | Mittel | Fast | Reasoning/Coding |
-| `llama3.3:70b` | Optional | Comfortable/Slow | Stärkste Llama-Gen |
-
-Neuen Kandidaten hinzufügen: `CANDIDATES`-Liste in `find_new_models.py` ergänzen.
-
-### `download_models.py` — Modelle herunterladen
-
-Lädt alle Kandidaten mit Priorität 1 und 2 automatisch auf den Ziel-Ollama-Server.
-
-```bash
-uv run download_models.py
-# Prio 1+2 werden geladen, Prio 3 nur geloggt
-```
-
-### `report.py` — Abschlussbericht erstellen
-
-```bash
-uv run report.py
-# Ausgabe: evaluation_report.md
-```
+Score pro Modell: `bestandene_Tests / 11` → 0.0–1.0
 
 ---
 
 ## Auswertungsbericht lesen (`evaluation_report.md`)
 
-1. **Zusammenfassung** — Modellanzahl, Kontextgrößen, Ausschlüsse
-2. **Auswertungsmatrix** — bestes Modell je Kategorie × TPS-Klasse
-3. **Ranglisten** — alle Modelle sortiert nach Score, je Kategorie
-4. **Top-Empfehlungen** — bestes Modell je Kategorie über alle Klassen
-5. **TPS nach Kontextgrösse** — wie stark bricht TPS bei großem Kontext ein
-6. **Löschvorschläge** — dominierte Modelle mit `ollama rm`-Befehlen
-7. **Download-Empfehlungen** — neue Kandidaten mit Begründung
-8. **Vollständige Modellliste** — TPS, Klasse, VRAM, Params, Quantisierung
+1. **Zusammenfassung** — Modellanzahl, Kontextgrössen, Ausschlüsse
+2. **Geschwindigkeitsklassen** — Übersichtstabelle
+3. **Auswertungsmatrix** — bestes Modell je Kategorie × TPS-Klasse
+4. **Ranglisten** — alle Modelle sortiert nach Score, je Kategorie
+5. **Top-Empfehlungen** — bestes Modell je Kategorie über alle Klassen
+6. **TPS nach Kontextgrösse** — wie stark bricht TPS bei grossem Kontext ein
+7. **Qualitätstests** — Reasoning / Deutsch / Coding Ergebnisse
+8. **Löschvorschläge** — dominierte Modelle mit `ollama rm`-Befehlen
+9. **Download-Empfehlungen** — neue Kandidaten mit Begründung
+10. **Vollständige Modellliste** — TPS, Klasse, VRAM, Params, Quantisierung
 
 ---
 
 ## Konfiguration (`config.py`)
 
-Wird automatisch je nach Rechner gesetzt:
-
 | Einstellung | Desktop (Windows) | Geekom A9 (Ubuntu/gkom) |
 |---|---|---|
 | `LOCAL_OLLAMA` | `127.0.0.1:11435` | `127.0.0.1:11434` |
 | `TARGET_OLLAMA` | `192.168.1.15:11434` | `127.0.0.1:11434` |
-| `CSV_PREFIX` | `192-168-1-15` | `GKOM` |
-| `CONTEXT_SIZES` | `[2048, 8192, 16384]` | `[2048, 8192, 16384]` |
-| `BENCHMARK_TIMEOUT` | 300s | 300s |
-
-Kontextgrößen anpassen für schnelleren Durchlauf:
-```python
-# config.py
-CONTEXT_SIZES = [2048, 8192]
-```
+| `CONTEXT_SIZES` | `[32768, 65536]` | `[32768, 65536]` |
+| `BENCHMARK_TIMEOUT` | 240s | 240s |
 
 ---
 
@@ -262,18 +269,18 @@ sudo systemctl daemon-reload && sudo systemctl restart ollama
 
 ---
 
-## Lookup-Tabelle erweitern (`enrich_models.py`)
+## Lookup-Tabelle erweitern (`evaluator.py`)
 
-Wenn ein neues Modell im Bericht `Score = 0.000` zeigt, fehlt es in der `MODEL_META`-Tabelle. Eintrag hinzufügen:
+Wenn ein neues Modell im Bericht `Score = 0.000` oder `—` zeigt, fehlt es in der `MODEL_META`-Tabelle in `evaluator.py`. Eintrag hinzufügen:
 
 ```python
 "meinmodell:7b": {
-    "Params_B": 7,
-    "Context_Max": 128000,
-    "HumanEval": 80,
-    "MMLU": 75,
-    "Multilingual": True,
-    "Notes": "Dense, Hersteller"
+    "params_b": 7,
+    "context_max": 128000,
+    "human_eval": 80,
+    "mmlu": 75,
+    "multilingual": True,
+    "notes": "Dense, Hersteller"
 },
 ```
 
@@ -284,12 +291,26 @@ Benchmark-Scores finden auf:
 
 ---
 
+## Neue Kandidaten verwalten (`evaluator.py`)
+
+Die `CANDIDATES`-Liste in `evaluator.py` enthält Modelle die beim nächsten Durchlauf heruntergeladen werden sollen (Prio 1+2). Neuen Eintrag hinzufügen:
+
+```python
+{"tag": "modellname:tag", "priority": 1,
+ "expected_class": "Fast (15-30 TPS)",
+ "categories": ["Coding", "Allgemein"],
+ "reason": "Warum dieses Modell interessant ist"},
+```
+
+Prioritäten: 1 = Hoch (wird geladen), 2 = Mittel (wird geladen), 3 = Optional (nur angezeigt).
+
+---
+
 ## Ergebnisse vom Geekom A9 auf den Desktop kopieren
 
 ```powershell
-scp gfu@192.168.1.15:~/Projects/ollamawd/evaluation_report.md "c:\Users\annet\Dokumente\GitHub\ollamawd\"
-scp gfu@192.168.1.15:~/Projects/ollamawd/GKOM.csv "c:\Users\annet\Dokumente\GitHub\ollamawd\"
-scp gfu@192.168.1.15:~/Projects/ollamawd/GKOM_enriched.csv "c:\Users\annet\Dokumente\GitHub\ollamawd\"
+scp gfu@gkom:~/Projects/ollamawd/evaluation_report.md "c:\Users\annet\Dokumente\GitHub\ollamawd\"
+scp gfu@gkom:~/Projects/ollamawd/ollamawd_data.json "c:\Users\annet\Dokumente\GitHub\ollamawd\"
 ```
 
 ---
@@ -298,8 +319,11 @@ scp gfu@192.168.1.15:~/Projects/ollamawd/GKOM_enriched.csv "c:\Users\annet\Dokum
 
 ```bash
 # Auf dem Geekom A9:
-ssh gfu@192.168.1.15
+ssh gfu@gkom
 ollama rm modellname:tag
+
+# Danach ausschliessen damit das Modell nicht wieder vorgeschlagen wird:
+~/.local/bin/uv run evaluator.py exclude modellname:tag "Begründung"
 ```
 
 Oder remote vom Desktop via Ollama API:

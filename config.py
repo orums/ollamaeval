@@ -5,6 +5,7 @@ Erkennt automatisch ob das Skript auf dem Desktop (Windows) oder
 dem Geekom A9 (Ubuntu/Linux) läuft und setzt die URLs entsprechend.
 """
 
+import os
 import socket
 import sys
 
@@ -24,8 +25,10 @@ else:
     TARGET_OLLAMA = "http://192.168.1.15:11434"
     CSV_PREFIX    = "192-168-1-15"
 
-CSV_MAIN     = f"{CSV_PREFIX}.csv"
-CSV_ENRICHED = f"{CSV_PREFIX}_enriched.csv"
+RESULTS_DIR  = "results"
+
+CSV_MAIN     = os.path.join(RESULTS_DIR, f"{CSV_PREFIX}.csv")
+CSV_ENRICHED = os.path.join(RESULTS_DIR, f"{CSV_PREFIX}_enriched.csv")
 
 CONTEXT_SIZES     = [32768, 65536]
 BENCHMARK_TIMEOUT = 240

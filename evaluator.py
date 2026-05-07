@@ -27,11 +27,11 @@ from datetime import datetime, date
 import requests
 from config import (
     LOCAL_OLLAMA, REMOTE_OLLAMA, TARGET_OLLAMA,
-    CONTEXT_SIZES, BENCHMARK_TIMEOUT, API_TIMEOUT,
+    CONTEXT_SIZES, BENCHMARK_TIMEOUT, API_TIMEOUT, RESULTS_DIR,
 )
 
-DB_FILE     = "ollamawd_data.json"
-REPORT_FILE = "evaluation_report.md"
+DB_FILE     = os.path.join(RESULTS_DIR, "ollamawd_data.json")
+REPORT_FILE = os.path.join(RESULTS_DIR, "evaluation_report.md")
 TEST_PROMPT = "Schreibe eine technische Analyse über die Vorteile von Shared Memory Architekturen in modernen APUs."
 
 TPS_CLASSES = [
@@ -121,6 +121,7 @@ class OllamaEvaluator:
 
     def __init__(self, db_file=DB_FILE):
         self.db_file = db_file
+        os.makedirs(RESULTS_DIR, exist_ok=True)
         self.db = self.load()
 
     # -----------------------------------------------------------------------
@@ -840,7 +841,11 @@ class OllamaEvaluator:
         # CSV-Migration beim ersten Start
         import socket
         host = socket.gethostname().upper()
-        for csv_path in [f"{host}.csv", "GKOM.csv", "192-168-1-15.csv"]:
+        for csv_path in [
+            os.path.join(RESULTS_DIR, f"{host}.csv"), f"{host}.csv",
+            os.path.join(RESULTS_DIR, "GKOM.csv"), "GKOM.csv",
+            os.path.join(RESULTS_DIR, "192-168-1-15.csv"), "192-168-1-15.csv",
+        ]:
             if os.path.exists(csv_path):
                 self.import_csv(csv_path)
 

@@ -5,7 +5,7 @@ import os
 import socket
 import threading
 from urllib.parse import urlparse
-from config import BENCHMARK_TIMEOUT
+from config import BENCHMARK_TIMEOUT, RESULTS_DIR
 
 # --- KONFIGURATION ---
 SERVERS = [
@@ -102,7 +102,8 @@ def run_benchmark(base_url, label, model, context_size, run_nr, total_runs):
 def benchmark_server(base_url):
     """Vollständiger Benchmark-Lauf für einen Server."""
     label = get_hostname(base_url)
-    csv_file = f"{label}.csv"
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    csv_file = os.path.join(RESULTS_DIR, f"{label}.csv")
 
     with print_lock:
         print(f"\n[{label}] Verbinde mit {base_url} ...")
