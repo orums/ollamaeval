@@ -12,7 +12,7 @@ Verwendung:
   uv run evaluator.py evaluate           # nur Scoring + Matrix
   uv run evaluator.py report             # nur Bericht
   uv run evaluator.py exclude MODEL "GRUND"
-  uv run evaluator.py download            # neue Kandidaten herunterladen (Priority ≤ 2)
+  uv run evaluator.py download            # neue Kandidaten interaktiv auswählen und herunterladen
   uv run evaluator.py delete MODEL [MODEL ...]  # Modell löschen + DB-Eintrag
   uv run evaluator.py list               # installierte Modelle anzeigen
   uv run evaluator.py candidates          # noch nicht installierte Kandidaten anzeigen
@@ -65,11 +65,11 @@ MODEL_META = {
     "gemma3:4b":          {"params_b": 4,   "context_max": 128000, "human_eval": 58, "mmlu": 59, "multilingual": True,  "notes": "Dense, Google"},
     "gemma3:12b":         {"params_b": 12,  "context_max": 128000, "human_eval": 75, "mmlu": 70, "multilingual": True,  "notes": "Dense, Google"},
     "gemma3:27b":         {"params_b": 27,  "context_max": 128000, "human_eval": 82, "mmlu": 74, "multilingual": True,  "notes": "Dense, Google"},
-    "gemma4:2b":          {"params_b": 2,   "context_max": 256000, "human_eval": 60, "mmlu": 58, "multilingual": True,  "notes": "MoE 2B aktiv, Google"},
-    "gemma4:4b":          {"params_b": 4,   "context_max": 256000, "human_eval": 68, "mmlu": 64, "multilingual": True,  "notes": "MoE 4B aktiv, Google"},
-    "gemma4:12b":         {"params_b": 12,  "context_max": 256000, "human_eval": 78, "mmlu": 72, "multilingual": True,  "notes": "MoE, Google"},
-    "gemma4:26b":         {"params_b": 26,  "context_max": 256000, "human_eval": 85, "mmlu": 76, "multilingual": True,  "notes": "MoE 4B aktiv, Google"},
-    "gemma4":             {"params_b": 26,  "context_max": 256000, "human_eval": 85, "mmlu": 76, "multilingual": True,  "notes": "MoE 4B aktiv, Google"},
+    "gemma4:e2b":         {"params_b": 2.3, "context_max": 128000, "human_eval": 62, "mmlu": 60, "multilingual": True,  "notes": "MoE Edge 2.3B aktiv, Vision+Audio, Google"},
+    "gemma4:e4b":         {"params_b": 4.5, "context_max": 128000, "human_eval": 70, "mmlu": 66, "multilingual": True,  "notes": "MoE Edge 4.5B aktiv, Vision+Audio, Google"},
+    "gemma4:26b":         {"params_b": 26,  "context_max": 256000, "human_eval": 85, "mmlu": 76, "multilingual": True,  "notes": "MoE 3.8B aktiv, Vision, 256K Kontext, Google"},
+    "gemma4:31b":         {"params_b": 31,  "context_max": 256000, "human_eval": 88, "mmlu": 79, "multilingual": True,  "notes": "Dense 31B, Vision, 256K Kontext, Google"},
+    "gemma4":             {"params_b": 4.5, "context_max": 128000, "human_eval": 70, "mmlu": 66, "multilingual": True,  "notes": "MoE Edge 4.5B aktiv, Vision+Audio, Google (=e4b)"},
     "llama3.1":           {"params_b": 8,   "context_max": 128000, "human_eval": 89, "mmlu": 84, "multilingual": False, "notes": "Dense, Meta"},
     "llama3.2:1b":        {"params_b": 1,   "context_max": 128000, "human_eval": 45, "mmlu": 50, "multilingual": False, "notes": "Dense 1B, Meta"},
     "llama3.2:3b":        {"params_b": 3,   "context_max": 128000, "human_eval": 55, "mmlu": 58, "multilingual": False, "notes": "Dense 3B, Meta"},
@@ -122,6 +122,9 @@ CANDIDATES = [
     {"tag": "gemma2:2b",            "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Effizienz"],                           "reason": "Google Gemma 2 2B: Baseline-Effizienz, sehr niedriger RAM-Bedarf"},
     {"tag": "qwen2.5:7b",           "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "Alibaba Qwen2.5 7B: gutes Coding+Reasoning, 128K Kontext"},
     # --- neue Kandidaten 2026 ---
+    {"tag": "gemma4:e4b",           "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Allgemein", "Multilingual", "Effizienz"], "reason": "Gemma4 Edge 4.5B aktiv, Vision+Audio, 128K Kontext — effizienteste Gemma4-Variante"},
+    {"tag": "gemma4:26b",           "priority": 2, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Allgemein", "Multilingual"],            "reason": "Gemma4 MoE 26B/3.8B aktiv, Vision, 256K Kontext — beste Qualität bei Gemma4, passt ins VRAM"},
+    {"tag": "gemma4:31b",           "priority": 3, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Allgemein", "Multilingual"],            "reason": "Gemma4 Dense 31B, Vision, 256K Kontext — maximale Qualität, knapp 20GB VRAM nötig"},
     {"tag": "laguna-xs.2",          "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Allgemein"],                 "reason": "Poolside MoE 33B/3B aktiv: SWE-bench 68%, CPU-Geschwindigkeit wie 3B, Coding-Champion 2026"},
     {"tag": "phi4-reasoning",       "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "Microsoft Phi-4 14B Reasoning: MATH-500 ~90%, schlägt DeepSeek-R1-Distill 70B auf Math"},
     {"tag": "phi4-mini-reasoning",  "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Coding", "Effizienz"],                 "reason": "Phi-4-Mini 3.8B Reasoning: schnellstes CoT-Modell, konkurriert mit o1-mini auf MATH-500"},
@@ -622,7 +625,11 @@ class OllamaEvaluator:
         """Pareto-Dominanz-Analyse — schlägt Löschkandidaten vor."""
         models = self._aggregated_models()
         dominated = []
-        mlist = [v for v in models.values() if not self.is_excluded(v["model"])]
+        installed = {m.lower() for m in self._installed_models()}
+        mlist = [v for v in models.values()
+                 if not self.is_excluded(v["model"])
+                 and not self.is_deleted(v["model"])
+                 and v["model"].lower() in installed]
 
         for m in mlist:
             qual_m = ((m["human_eval"] or 0) + (m["mmlu"] or 0)) / 2
@@ -717,14 +724,39 @@ class OllamaEvaluator:
             print(f"    FEHLER: {e}")
             return False
 
-    def download_candidates(self, candidates=None):
-        """Lädt alle Kandidaten mit Prio 1+2."""
+    def download_candidates(self, candidates=None, interactive=False):
+        """Lädt Kandidaten herunter. Mit interactive=True: Auswahl per Tastatur."""
         if candidates is None:
             candidates = self.find_candidates()
-        to_pull = [c for c in candidates if c["priority"] <= 2]
-        skipped = [c for c in candidates if c["priority"] > 2]
-        if skipped:
-            print(f"Übersprungen (Optional): {', '.join(c['tag'] for c in skipped)}")
+        if not candidates:
+            return []
+
+        if interactive:
+            print("\nWelche Modelle herunterladen? (Nummern kommagetrennt, z.B. 1,3,5 — oder 'alle')")
+            print(f"  {'Nr':<4} {'Prio':<6} {'Tag':<32} {'Klasse':<26} Grund")
+            print(f"  {'-'*4} {'-'*6} {'-'*32} {'-'*26} {'-'*30}")
+            for i, c in enumerate(candidates, 1):
+                prio_label = {1: "Hoch", 2: "Mittel", 3: "Optional"}.get(c["priority"], str(c["priority"]))
+                print(f"  {i:<4} {prio_label:<6} {c['tag']:<32} {c['expected_class']:<26} {c['reason']}")
+            raw = input("\nAuswahl: ").strip()
+            if not raw:
+                print("Abgebrochen.")
+                return []
+            if raw.lower() == "alle":
+                to_pull = candidates
+            else:
+                try:
+                    indices = [int(x.strip()) - 1 for x in raw.split(",")]
+                    to_pull = [candidates[i] for i in indices if 0 <= i < len(candidates)]
+                except (ValueError, IndexError):
+                    print("Ungültige Eingabe.")
+                    return []
+        else:
+            to_pull = [c for c in candidates if c["priority"] <= 2]
+            skipped = [c for c in candidates if c["priority"] > 2]
+            if skipped:
+                print(f"Übersprungen (Optional): {', '.join(c['tag'] for c in skipped)}")
+
         results = []
         for c in to_pull:
             ok = self.download(c["tag"])
@@ -733,14 +765,17 @@ class OllamaEvaluator:
         return results
 
     def delete_model(self, tag):
-        """Löscht ein Modell vom Ollama-Server und markiert es in der DB als excluded."""
+        """Löscht ein Modell vom Ollama-Server und markiert es in der DB als deleted."""
         tag = normalize_hf_tag(tag)
         try:
             r = requests.delete(f"{TARGET_OLLAMA}/api/delete",
                                 json={"name": tag}, timeout=API_TIMEOUT)
             if r.status_code == 200:
                 print(f"  Gelöscht: {tag}")
-                self.exclude(tag, "manuell gelöscht")
+                self._set_model(tag,
+                                status="deleted",
+                                deleted_date=date.today().isoformat())
+                self.save()
                 return True
             else:
                 print(f"  FEHLER {r.status_code}: {tag}")
@@ -1015,7 +1050,7 @@ if __name__ == "__main__":
     elif cmd == "candidates":
         ev.find_candidates()
     elif cmd == "download":
-        ev.download_candidates()
+        ev.download_candidates(interactive=True)
     elif cmd == "delete":
         tags = sys.argv[2:]
         if not tags:
