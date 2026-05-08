@@ -1,11 +1,18 @@
+"""
+run.py — Interaktiver CLI-Chat-Client für Ollama.
+
+Verbindet sich mit dem lokalen Ollama-Server (localhost:11434) und streamt
+Antworten token-by-token auf die Konsole. Modell über DEFAULT_MODEL konfigurieren.
+
+Verwendung:
+    uv run run.py
+"""
+
 import requests
 import json
 import sys
 
-# Define the Ollama API endpoint
 OLLAMA_API_URL = "http://localhost:11434/api/generate"
-# Set a default model to use in non-interactive environments
-DEFAULT_MODEL = "llama3"
 DEFAULT_MODEL = "qwen3-coder"
 
 

@@ -315,6 +315,44 @@ scp gfu@gkom:~/Projects/ollamawd/ollamawd_data.json "c:\Users\annet\Dokumente\Gi
 
 ---
 
+## Benchmark-Fortschritt live beobachten (`watch_benchmarks.ps1`)
+
+Zeigt den aktuellen Stand der `ollamawd_data.json` vom Geekom A9 in einer farbigen Tabelle an — Fortschrittsübersicht pro Modell/Kontext und Log der letzten 40 Benchmarks. Aktualisiert sich alle 30 Sekunden automatisch.
+
+```powershell
+# Standard: alle 30 Sekunden
+.\watch_benchmarks.ps1
+
+# Kürzeres Intervall (z. B. 10 Sekunden)
+.\watch_benchmarks.ps1 -IntervalSec 10
+```
+
+Das Skript holt die JSON via `scp` vom Geekom A9 (`gfu@gkom`) in eine temporäre lokale Datei und zeigt:
+
+- **Fortschrittsübersicht** — welche Modelle welche Kontextgrössen abgeschlossen haben (`OK` / `...`), aktuell laufendes Modell markiert mit `>> lauft`
+- **Benchmark-Log** — Timestamp, Modell, Kontext, TPS, Geschwindigkeitsklasse, Ladezeit, Generierungszeit, Token-Anzahl, Status
+
+TPS-Farbcodes: Magenta ≥ 50, Grün ≥ 30, Cyan ≥ 15, Gelb ≥ 5, Rot < 5.
+
+Mit `Ctrl+C` beenden.
+
+---
+
+## Chat mit qwen2.5-coder:14b starten (`runqwen2.5.ps1`)
+
+Startet `qwen2.5-coder:14b` direkt mit einem 32 K Kontextfenster in der interaktiven Ollama-Shell:
+
+```powershell
+.\runqwen2.5.ps1
+```
+
+Entspricht manuell:
+```powershell
+"/set parameter num_ctx 32000" | ollama run qwen2.5-coder:14b
+```
+
+---
+
 ## Modelle manuell löschen
 
 ```bash

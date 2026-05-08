@@ -1,3 +1,16 @@
+"""
+benchmark.py — Multi-Server-Benchmark-Suite für Ollama.
+
+Testet alle installierten Modelle auf jedem konfigurierten Server über mehrere
+Kontextgrößen (CONTEXT_SIZES), misst Tokens/s, Ladezeit und Generierungszeit
+und schreibt die Ergebnisse in eine serverbezogene CSV-Datei.
+
+Verwendung:
+    uv run benchmark.py
+
+Server-Liste in der Konstante SERVERS am Anfang der Datei anpassen.
+"""
+
 import requests
 import csv
 import time

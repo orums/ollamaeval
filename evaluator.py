@@ -20,7 +20,6 @@ import os
 import re
 import sys
 import time
-import tempfile
 from collections import defaultdict
 from datetime import datetime, date
 
@@ -81,6 +80,11 @@ MODEL_META = {
     "mistral":            {"params_b": 7,   "context_max": 32000,  "human_eval": 73, "mmlu": 60, "multilingual": False, "notes": "Dense, Mistral AI"},
     "deepseek-r1":        {"params_b": 7,   "context_max": 128000, "human_eval": 87, "mmlu": 79, "multilingual": True,  "notes": "MoE Reasoning, DeepSeek"},
     "deepseek-coder-v2":  {"params_b": 16,  "context_max": 128000, "human_eval": 90, "mmlu": 78, "multilingual": True,  "notes": "MoE Coder, DeepSeek"},
+    "laguna-xs.2":        {"params_b": 3,   "context_max": 128000, "human_eval": 90, "mmlu": 80, "multilingual": False, "notes": "MoE 3B aktiv / 33B total, Poolside AI, SWE-bench 68%"},
+    "phi4-reasoning":     {"params_b": 14,  "context_max": 16000,  "human_eval": 85, "mmlu": 84, "multilingual": True,  "notes": "Dense Reasoning, Microsoft, MATH-500 ~90%"},
+    "phi4-mini-reasoning":{"params_b": 3.8, "context_max": 128000, "human_eval": 75, "mmlu": 74, "multilingual": True,  "notes": "Dense Reasoning 3.8B, Microsoft, schnelles CoT"},
+    "aya-expanse":        {"params_b": 32,  "context_max": 128000, "human_eval": 75, "mmlu": 76, "multilingual": True,  "notes": "Dense, Cohere, 23 Sprachen inkl. Deutsch, Multilingual-Champion"},
+    "devstral-small-2":   {"params_b": 24,  "context_max": 256000, "human_eval": 82, "mmlu": 78, "multilingual": False, "notes": "Dense Coding-Agent, Mistral AI, SWE-bench 58%"},
 }
 
 QUANT_BYTES = {
@@ -91,6 +95,7 @@ QUANT_BYTES = {
 }
 
 CANDIDATES = [
+    # --- bereits getestet / installiert (als Referenz) ---
     {"tag": "qwen3:32b",            "priority": 1, "expected_class": "Comfortable (5-15 TPS)",  "categories": ["Coding", "Allgemein", "Multilingual"], "reason": "Neueste Qwen-Generation, sehr stark in Coding + Multilingual"},
     {"tag": "qwen3:14b",            "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Allgemein", "Multilingual"], "reason": "Schnellere Qwen3-Variante, guter Allrounder"},
     {"tag": "phi4:latest",          "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Allgemein", "Multilingual"],            "reason": "Microsoft Phi-4: sehr effizient für 14B, stark multilingual"},
@@ -98,10 +103,17 @@ CANDIDATES = [
     {"tag": "gemma3:27b",           "priority": 2, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Allgemein", "Multilingual"],            "reason": "Größeres Gemma3, stärker als 12b bei ähnlichem Stil"},
     {"tag": "qwen3:8b",             "priority": 2, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Coding", "Allgemein", "Multilingual"], "reason": "Qwen3 8B: schnell und trotzdem solide Qualität"},
     {"tag": "deepseek-r1:14b",      "priority": 2, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Allgemein"],                 "reason": "DeepSeek R1: starkes Reasoning-Modell"},
-    {"tag": "llama3.3:70b",         "priority": 3, "expected_class": "Comfortable oder Slow",    "categories": ["Allgemein", "Coding"],                 "reason": "Stärkste Llama-Generation — nur sinnvoll wenn VRAM reicht"},
     {"tag": "phi4-mini",            "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Multilingual"],              "reason": "Microsoft Phi-4-mini: 3.8B, stark in Coding+Multilingual trotz kleiner Größe"},
     {"tag": "gemma2:2b",            "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Effizienz"],                           "reason": "Google Gemma 2 2B: Baseline-Effizienz, sehr niedriger RAM-Bedarf"},
     {"tag": "qwen2.5:7b",           "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "Alibaba Qwen2.5 7B: gutes Coding+Reasoning, 128K Kontext"},
+    # --- neue Kandidaten 2026 ---
+    {"tag": "laguna-xs.2",          "priority": 1, "expected_class": "Fast (15-30 TPS)",         "categories": ["Coding", "Allgemein"],                 "reason": "Poolside MoE 33B/3B aktiv: SWE-bench 68%, CPU-Geschwindigkeit wie 3B, Coding-Champion 2026"},
+    {"tag": "phi4-reasoning",       "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "Microsoft Phi-4 14B Reasoning: MATH-500 ~90%, schlägt DeepSeek-R1-Distill 70B auf Math"},
+    {"tag": "phi4-mini-reasoning",  "priority": 1, "expected_class": "Snappy (30-50 TPS)",        "categories": ["Coding", "Effizienz"],                 "reason": "Phi-4-Mini 3.8B Reasoning: schnellstes CoT-Modell, konkurriert mit o1-mini auf MATH-500"},
+    {"tag": "deepseek-r1:8b",       "priority": 1, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding", "Allgemein"],                 "reason": "DeepSeek R1 8B Distill: schneller als 14b, gutes Reasoning, LiveCodeBench stark"},
+    {"tag": "aya-expanse:32b",      "priority": 2, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Multilingual", "Allgemein"],            "reason": "Cohere Aya Expanse 32B: bestes Multilingual-Modell lokal, 23 Sprachen inkl. Deutsch"},
+    {"tag": "devstral-small-2:24b", "priority": 2, "expected_class": "Comfortable (5-15 TPS)",   "categories": ["Coding"],                              "reason": "Mistral Devstral Small 2: SWE-bench 58%, 256K Kontext, Coding-Agent-Spezialist"},
+    {"tag": "llama3.3:70b",         "priority": 3, "expected_class": "Slow (< 5 TPS)",           "categories": ["Allgemein", "Coding"],                 "reason": "Llama 3.3 70B: MMLU 79%, maximale Qualität — nur für Batch/Offline, ~2 TPS auf CPU"},
 ]
 
 # Qualitätstests — feste Fragen mit automatisch prüfbaren Antworten
@@ -244,6 +256,8 @@ class OllamaEvaluator:
         try:
             return requests.post(f"{TARGET_OLLAMA}/api/generate",
                                  json=payload, timeout=BENCHMARK_TIMEOUT)
+        except requests.exceptions.Timeout:
+            return "timeout"
         except Exception:
             return None
 
@@ -251,21 +265,25 @@ class OllamaEvaluator:
     # Modell-Lifecycle
     # -----------------------------------------------------------------------
 
-    def smoke_test(self, model):
+    def smoke_test(self, model, idx=None, total=None):
         """Prüft ob das Modell antwortet. Setzt status=smoke_test."""
-        print(f"  Smoke-Test: {model} ...")
+        prefix = f"[{idx}/{total}]" if idx is not None else "[ - ]"
+        print(f"{prefix} Smoke-Test:  {model}  → {TARGET_OLLAMA}", flush=True)
         r = self._generate(model, "Antworte mit einem Wort: Hallo", 512)
+        if r == "timeout":
+            self.exclude(model, "Timeout beim Smoke-Test")
+            return False
         if r and r.status_code == 200 and r.json().get("response"):
             self._set_model(model, status="smoke_test", smoke_test="pass")
             self.save()
-            print(f"    OK")
+            print(f"         OK", flush=True)
             return True
         self._set_model(model, status="smoke_test", smoke_test="fail")
         self.save()
-        print(f"    FEHLER")
+        print(f"         FEHLER (HTTP {r.status_code if r else 'keine Antwort'})", flush=True)
         return False
 
-    def benchmark(self, model, context):
+    def benchmark(self, model, context, idx=None, total=None):
         """TPS-Messung für ein Modell bei einer Kontextgrösse."""
         existing = any(
             b["model"] == model and b["context"] == context
@@ -274,13 +292,17 @@ class OllamaEvaluator:
         if existing:
             return None
 
-        print(f"  Benchmark: {model} ctx={context} ...")
+        prefix = f"[{idx}/{total}]" if idx is not None else "[ - ]"
+        print(f"{prefix} Benchmark:   {model}  ctx={context}  server={TARGET_OLLAMA}", flush=True)
         start = time.time()
         r = self._generate(model, TEST_PROMPT, context)
         elapsed = time.time() - start
 
+        if r == "timeout":
+            self.exclude(model, f"Timeout beim Benchmark (ctx={context})")
+            return "timeout"
         if not r or r.status_code != 200:
-            print(f"    FEHLER (HTTP {r.status_code if r else 'keine Antwort'})")
+            print(f"         FEHLER (HTTP {r.status_code if r else 'keine Antwort'})", flush=True)
             return None
 
         d = r.json()
@@ -303,38 +325,56 @@ class OllamaEvaluator:
         self.db["benchmarks"].append(entry)
         self._set_model(model, status="benchmarked")
         self.save()
-        print(f"    {tps:.1f} TPS  load={load_duration:.1f}s  tokens={eval_count}")
+        print(f"         {tps:.1f} TPS  load={load_duration:.1f}s  gen={eval_duration:.1f}s  tokens={eval_count}", flush=True)
         return entry
 
     def benchmark_missing(self):
         """Benchmarkt alle installierten Modelle für fehlende Kontextgrössen."""
         installed = self._installed_models()
-        print(f"Benchmark fehlende Messungen ({len(installed)} Modelle × {len(CONTEXT_SIZES)} Kontexte) ...")
-        for model in installed:
+        total = len(installed)
+        print(f"Benchmark fehlende Messungen ({total} Modelle x {len(CONTEXT_SIZES)} Kontexte) ...", flush=True)
+        for idx, model in enumerate(installed, 1):
             if self.is_excluded(model):
                 continue
             if self._get_model_status(model) == "untested":
-                if not self.smoke_test(model):
+                if not self.smoke_test(model, idx, total):
                     continue
             for ctx in CONTEXT_SIZES:
-                self.benchmark(model, ctx)
+                if self.is_excluded(model):
+                    break
+                self.benchmark(model, ctx, idx, total)
 
     def quality_test(self, model, context=None):
-        """Führt Qualitätstests (Deutsch, Reasoning, Coding) durch."""
+        """Führt Qualitätstests (Deutsch, Reasoning, Coding) durch.
+
+        Bereits abgeschlossene Einzelfragen werden übersprungen (Resume nach Abbruch).
+        Bei Timeout wird das Modell sofort als excluded markiert.
+        """
         if context is None:
             context = CONTEXT_SIZES[0]
 
-        already_tested = any(
-            q["model"] == model and q["context"] == context
-            for q in self.db["quality_tests"]
-        )
-        if already_tested:
+        if self.is_excluded(model):
             return None
 
-        print(f"  Qualitätstest: {model} ctx={context} ...")
-        results = []
-        for test in QUALITY_TESTS:
+        done_prompts = {
+            q["prompt"]
+            for q in self.db["quality_tests"]
+            if q["model"] == model and q["context"] == context
+        }
+        remaining = [t for t in QUALITY_TESTS if t["prompt"] not in done_prompts]
+
+        if not remaining:
+            return None
+
+        print(f"  Qualitätstest: {model}  ctx={context}  ({len(done_prompts)} bereits erledigt, {len(remaining)} offen)", flush=True)
+
+        for test in remaining:
+            if self.is_excluded(model):
+                break
             r = self._generate(model, test["prompt"], context)
+            if r == "timeout":
+                self.exclude(model, f"Timeout beim Qualitätstest (ctx={context})")
+                return None
             if not r or r.status_code != 200:
                 passed = False
                 response = ""
@@ -350,7 +390,7 @@ class OllamaEvaluator:
                 else:
                     passed = False
 
-            entry = {
+            self.db["quality_tests"].append({
                 "timestamp": datetime.now().isoformat(timespec="seconds"),
                 "model":     model,
                 "context":   context,
@@ -359,24 +399,44 @@ class OllamaEvaluator:
                 "response":  response[:300],
                 "passed":    passed,
                 "score":     1.0 if passed else 0.0,
-            }
-            self.db["quality_tests"].append(entry)
-            results.append(passed)
+            })
+            self.save()
 
-        passed_count = sum(results)
-        score = round(passed_count / len(results), 2)
-        self._set_model(model, status="quality_tested", quality_score=score)
+        if self.is_excluded(model):
+            return None
+
+        all_results = [
+            q for q in self.db["quality_tests"]
+            if q["model"] == model and q["context"] == context
+        ]
+        passed_count = sum(q["passed"] for q in all_results)
+        score = round(passed_count / len(all_results), 2)
+
+        cat_summary = {}
+        for q in all_results:
+            s = cat_summary.setdefault(q["category"], {"passed": 0, "total": 0})
+            s["total"] += 1
+            if q["passed"]:
+                s["passed"] += 1
+
+        self._set_model(model,
+                        status="quality_tested",
+                        quality_score=score,
+                        quality_tested_at=datetime.now().isoformat(timespec="seconds"),
+                        quality_results=cat_summary)
         self.save()
-        print(f"    {passed_count}/{len(results)} bestanden  Score={score:.2f}")
+        print(f"    {passed_count}/{len(all_results)} bestanden  Score={score:.2f}", flush=True)
         return score
 
     def quality_all(self):
         """Führt Qualitätstests für alle benchmarkten Modelle durch."""
-        print("Qualitätstests ...")
-        for model, info in self.db["models"].items():
-            if info.get("status") in ("benchmarked", "quality_tested", "active"):
-                if not self.is_excluded(model):
-                    self.quality_test(model, CONTEXT_SIZES[0])
+        eligible = [m for m, info in self.db["models"].items()
+                    if info.get("status") in ("benchmarked", "quality_tested", "active")
+                    and not self.is_excluded(m)]
+        print(f"Qualitätstests ({len(eligible)} Modelle) ...", flush=True)
+        for idx, model in enumerate(eligible, 1):
+            print(f"[{idx}/{len(eligible)}] Qualitätstest: {model}", flush=True)
+            self.quality_test(model, CONTEXT_SIZES[0])
 
     # -----------------------------------------------------------------------
     # Metadaten
@@ -584,12 +644,16 @@ class OllamaEvaluator:
             print(f"  ollama rm {d['model']}")
         return dominated
 
+    def is_deleted(self, model):
+        return self.db["models"].get(model, {}).get("status") == "deleted"
+
     def find_candidates(self):
         """Neue Modell-Kandidaten die noch nicht installiert sind."""
         installed = {m.lower().replace(":latest", "") for m in self._installed_models()}
         missing = [c for c in CANDIDATES
                    if c["tag"].lower().replace(":latest", "") not in installed
-                   and not self.is_excluded(c["tag"])]
+                   and not self.is_excluded(c["tag"])
+                   and not self.is_deleted(c["tag"])]
 
         if not missing:
             print("Alle Kandidaten bereits installiert.")
@@ -841,8 +905,8 @@ class OllamaEvaluator:
     def run_all(self):
         """Vollautomatischer Gesamtdurchlauf."""
         start = time.time()
-        print(f"=== OllamaEvaluator — Gesamtdurchlauf ===")
-        print(f"Ziel: {TARGET_OLLAMA}")
+        print(f"=== OllamaEvaluator — Gesamtdurchlauf {datetime.now().isoformat(timespec='seconds')} ===", flush=True)
+        print(f"    Server: {TARGET_OLLAMA}  Kontexte: {CONTEXT_SIZES}", flush=True)
 
         # CSV-Migration beim ersten Start
         import socket
@@ -875,9 +939,9 @@ class OllamaEvaluator:
         elapsed = time.time() - start
         h, r = divmod(int(elapsed), 3600)
         m, s = divmod(r, 60)
-        print(f"=== Fertig in {h:02d}:{m:02d}:{s:02d} ===")
-        print(f"Bericht: {REPORT_FILE}")
-        print(f"Daten:   {self.db_file}")
+        print(f"=== Fertig {datetime.now().isoformat(timespec='seconds')}  Laufzeit {h:02d}:{m:02d}:{s:02d} ===", flush=True)
+        print(f"Bericht: {REPORT_FILE}", flush=True)
+        print(f"Daten:   {self.db_file}", flush=True)
 
 
 # ---------------------------------------------------------------------------

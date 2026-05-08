@@ -1,3 +1,12 @@
+"""
+benchmarklist.py — Einfacher Einzel-Server-Benchmark (Legacy).
+
+Misst TPS für eine feste Modellliste auf einem konfigurierten Ollama-Server
+und schreibt Ergebnisse in eine CSV-Datei.
+
+Für den vollständigen Multi-Modell-Benchmark: uv run evaluator.py benchmark
+"""
+
 import requests
 import json
 import csv
