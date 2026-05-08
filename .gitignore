@@ -13,7 +13,6 @@ uv.lock
 
 # Daten — lokal, nicht ins Repo
 *.csv
-*.json
 *.xlsx
 *.docx
 *.txt

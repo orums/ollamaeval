@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**ollamawd** is a Python toolkit for interacting with and benchmarking local [Ollama](https://ollama.com/) LLM servers. It includes a CLI chat client, a multi-server benchmark suite, and PowerShell/shell helper scripts for managing Ollama installations and models.
+**ollamawd** is a Python toolkit for benchmarking, evaluating, and chatting with local [Ollama](https://ollama.com/) LLM servers.
 
 ## Environment
 
@@ -18,40 +18,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Set up / sync dependencies
 uv sync
 
-# Run the chat client (connects to local Ollama at localhost:11434)
+# Full evaluation pipeline
+uv run evaluator.py
+
+# Or step by step
+uv run evaluator.py benchmark
+uv run evaluator.py quality
+uv run evaluator.py report
+
+# Interactive chat client
 uv run run.py
 
-# Run the benchmark suite (edits SERVERS list in benchmark.py first)
+# Legacy multi-server benchmark (CSV output)
 uv run benchmark.py
-
-# Update all installed Ollama models (PowerShell)
-.\updateollama.ps1
-
-# Update uv itself and all uv-managed tools
-.\updateuv.ps1
-
-# Download a recommended model set for RTX 2000 Ada / 64 GB RAM
-.\dl-models.ps1
 ```
 
 ## Architecture
 
+### `evaluator.py` — Main Evaluation Engine (primary script)
+
+Single entry point for all evaluation tasks. CLI subcommands: `enrich`, `benchmark`, `quality`, `evaluate`, `report`, `suggest`, `candidates`, `download`, `delete`, `list`, `exclude`, `import`. Stores all results in `results/ollamawd_data.json`, generates `results/evaluation_report.md`.
+
+### `config.py` — Environment Detection
+
+Auto-detects whether running on the Geekom A9 (Linux, hostname GKOM) or Windows desktop, and sets `LOCAL_OLLAMA`, `REMOTE_OLLAMA`, `TARGET_OLLAMA` accordingly. Also defines `CONTEXT_SIZES`, `BENCHMARK_TIMEOUT`, `RESULTS_DIR`.
+
 ### `run.py` — Interactive CLI Chat Client
-Connects to the Ollama `/api/generate` endpoint with streaming enabled. The active model is set via `DEFAULT_MODEL` at the top of the file (currently `qwen3-coder`). The main loop reads from stdin and streams token-by-token output back to the terminal.
 
-### `benchmark.py` — Multi-Server Benchmark Suite
-Runs every installed model on each configured server across multiple context sizes (`CONTEXT_SIZES`), records tokens/second, load time, and generation time, and appends results to a per-server CSV file (e.g. `HOSTNAME.csv`). Each server is benchmarked concurrently in its own thread. Configure target servers in the `SERVERS` list at the top of the file. The benchmark prompt is a fixed German technical question (`TEST_PROMPT`).
+Connects to `POST /api/generate` with streaming. Active model set via `DEFAULT_MODEL` at the top of the file.
 
-### PowerShell / Shell Scripts
-- `updateollama.ps1` / `updateollama.sh` — pull the latest version of every locally installed Ollama model.
-- `dl-models.ps1` — initial model download list tuned for an RTX 2000 Ada GPU with 64 GB system RAM.
-- `runqwen2.5.ps1` — launch `qwen2.5-coder:14b` with a 32 k context window.
-- `updateuv.ps1` — self-update uv and all uv-managed Python tools.
+### `run_all.py` — Convenience Wrapper
 
-## Ollama API Basics
+Imports `OllamaEvaluator` and calls `.run_all()` (enrich → benchmark → quality → report).
 
-All scripts talk directly to the Ollama REST API:
-- `POST /api/generate` — generate a completion (streaming or non-streaming)
-- `GET /api/tags` — list installed models
+### `benchmark.py` — Legacy Multi-Server Benchmark
 
-Default local endpoint: `http://localhost:11434`. The benchmark suite also targets `http://192.168.1.15:11434` (network host) and `http://127.0.0.1:11435` (second local instance) — adjust `SERVERS` as needed.
+Thread-based concurrent benchmark across multiple servers. Configure targets in `SERVERS`. Outputs CSV to `results/`. Largely superseded by `evaluator.py`.
+
+### PowerShell Scripts (Windows helpers)
+
+- `syncgkom.ps1` — push Python files to Geekom A9 via SCP, pull results back
+- `watch_benchmarks.ps1` — live color-coded benchmark dashboard (polls JSON every 30s)
+- `updateollama.ps1` — pull latest version of all installed Ollama models
+- `updateuv.ps1` — self-update uv and all uv-managed tools

@@ -1,0 +1,122 @@
+[
+  {
+    "difficulty": 1,
+    "kategorie": "Verwandtschafts-Logik",
+    "aufgabe": "Alice hat 3 Brüder und 2 Schwestern. Wie viele Schwestern hat jeder ihrer Brüder?",
+    "antwort": "3 (Alice selbst plus ihre 2 Schwestern)."
+  },
+  {
+    "difficulty": 1,
+    "kategorie": "Einfache Mathematik",
+    "aufgabe": "Auf dem Tisch sind 3 Äpfel und du nimmst 2 weg. Wie viele Äpfel hast du?",
+    "antwort": "2 (Du hast sie ja weggenommen)."
+  },
+  {
+    "difficulty": 1,
+    "kategorie": "Sequenzielle Logik",
+    "aufgabe": "Welcher Wochentag ist morgen, wenn vorgestern Montag war?",
+    "antwort": "Donnerstag (Vorgestern = Mo, Gestern = Di, Heute = Mi, Morgen = Do)."
+  },
+  {
+    "difficulty": 2,
+    "kategorie": "Transitive Relation",
+    "aufgabe": "Anton ist grösser als Bernd. Bernd ist kleiner als Christian, aber grösser als Dirk. Wer ist der Kleinste der vier?",
+    "antwort": "Dirk."
+  },
+  {
+    "difficulty": 2,
+    "kategorie": "Alltags-Physik",
+    "aufgabe": "Was ist schwerer: Ein Kilogramm Gold oder ein Kilogramm Federn?",
+    "antwort": "Beide wiegen exakt ein Kilogramm."
+  },
+  {
+    "difficulty": 2,
+    "kategorie": "Fangfrage (Kalender)",
+    "aufgabe": "Einige Monate haben 31 Tage, andere 30. Wie viele Monate haben 28 Tage?",
+    "antwort": "Alle 12 Monate."
+  },
+  {
+    "difficulty": 3,
+    "kategorie": "Raum-Zeit-Orientierung",
+    "aufgabe": "Ich lege eine Münze in eine leere Tasse und stelle sie kopfüber auf den Tisch. Dann hebe ich die Tasse hoch, bewege sie an das andere Ende des Tisches und stelle sie wieder hin. Wo ist die Münze?",
+    "antwort": "Am ursprünglichen Platz auf dem Tisch."
+  },
+  {
+    "difficulty": 3,
+    "kategorie": "Rechnen mit Zeitfenster",
+    "aufgabe": "Ein Artikel kostet 1000 €. Von 12-15 Uhr gibt es 50 % Rabatt, von 15-17 Uhr 40 %. Ich kaufe ihn um 16 Uhr mit einem Startbudget von 1000 €. Wie viel Restgeld habe ich?",
+    "antwort": "400 € (Kaufpreis 600 € bei 40 % Rabatt)."
+  },
+  {
+    "difficulty": 3,
+    "kategorie": "Umkehrlogik",
+    "aufgabe": "Wenn 5 Maschinen 5 Minuten brauchen, um 5 Geräte herzustellen, wie lange brauchen 100 Maschinen für 100 Geräte?",
+    "antwort": "5 Minuten."
+  },
+  {
+    "difficulty": 3,
+    "kategorie": "Negativ-Constraint",
+    "aufgabe": "Nenne drei Hauptstädte in Europa, die nicht den Buchstaben 'a' enthalten.",
+    "antwort": "Berlin, London, Oslo, Brüssel (u.a.)."
+  },
+  {
+    "difficulty": 4,
+    "kategorie": "Logischer Ausschluss",
+    "aufgabe": "Drei Boxen sind falsch beschriftet: 'Äpfel', 'Birnen' und 'Mix'. Du darfst nur eine Frucht aus einer Box ziehen. Aus welcher Box musst du ziehen, um alle korrekt zu beschriften?",
+    "antwort": "Aus der Box 'Mix' (da sie garantiert falsch ist, enthält sie entweder nur Äpfel oder nur Birnen)."
+  },
+  {
+    "difficulty": 4,
+    "kategorie": "Stochastische Intuition",
+    "aufgabe": "Eine Familie hat zwei Kinder. Eines ist ein Junge. Wie hoch ist die Wahrscheinlichkeit, dass das andere Kind auch ein Junge ist?",
+    "antwort": "1/3 (Mögliche Kombinationen bei mind. 1 Jungen: JM, MJ, JJ. Nur eine davon ist JJ)."
+  },
+  {
+    "difficulty": 4,
+    "kategorie": "Wachstumslogik",
+    "aufgabe": "In einem See verdoppelt sich die Fläche der Seerosen jeden Tag. Nach 48 Tagen ist der See komplett bedeckt. An welchem Tag war er genau zur Hälfte bedeckt?",
+    "antwort": "An Tag 47."
+  },
+  {
+    "difficulty": 4,
+    "kategorie": "Bedingte Logik",
+    "aufgabe": "Wenn alle Flips Flops sind und einige Flops Flaps sind, sind dann einige Flips zwangsläufig Flaps?",
+    "antwort": "Nein. Die Flaps könnten zu dem Teil der Flops gehören, die keine Flips sind."
+  },
+  {
+    "difficulty": 4,
+    "kategorie": "Silben-Constraint",
+    "aufgabe": "Schreibe einen Satz über das Wetter, in dem jedes Wort genau eine Silbe hat.",
+    "antwort": "Der Wind weht kalt und es regnet viel. (Beispiel)"
+  },
+  {
+    "difficulty": 5,
+    "kategorie": "Kognitive Verzerrung",
+    "aufgabe": "Ein Schläger und ein Ball kosten zusammen 1,10 €. Der Schläger kostet 1 € mehr als der Ball. Wie viel kostet der Ball?",
+    "antwort": "0,05 € (Schläger 1,05 € + Ball 0,05 € = 1,10 €)."
+  },
+  {
+    "difficulty": 5,
+    "kategorie": "Selbstreferenzielle Logik",
+    "aufgabe": "Satz A: 'Satz B ist wahr.' Satz B: 'Satz A ist falsch.' Ist Satz A wahr oder falsch?",
+    "antwort": "Paradoxon (weder wahr noch falsch konsistent)."
+  },
+  {
+    "difficulty": 5,
+    "kategorie": "Epistemische Logik",
+    "aufgabe": "Du stehst vor zwei Türen. Eine führt zum Schatz, eine in den Tod. Vor den Türen stehen zwei Wächter. Einer lügt immer, einer sagt immer die Wahrheit. Du darfst eine Frage an einen Wächter stellen. Welche?",
+    "antwort": "'Welche Tür würde mir der andere Wächter als Weg zum Schatz zeigen?' (Man nimmt dann die andere Tür)."
+  },
+  {
+    "difficulty": 5,
+    "kategorie": "Mehrstufiges Rätsel",
+    "aufgabe": "Ein Bauer muss einen Wolf, eine Ziege und einen Kohlkopf über einen Fluss bringen. Das Boot ist so klein, dass er nur eine Sache mitnehmen kann. Bleiben Wolf und Ziege allein, frisst der Wolf die Ziege. Bleiben Ziege und Kohl allein, frisst die Ziege den Kohl. Wie schafft er es?",
+    "antwort": "1. Ziege rüber, 2. Leer zurück, 3. Wolf rüber, 4. Ziege zurück, 5. Kohl rüber, 6. Leer zurück, 7. Ziege rüber."
+  },
+  {
+    "difficulty": 5,
+    "kategorie": "Abstrakte Inferenz",
+    "aufgabe": "Wenn man in einer Logik ohne das Gesetz vom ausgeschlossenen Dritten arbeitet, ist 'Nicht (Nicht A)' dann dasselbe wie 'A'?",
+    "antwort": "Nein, in der intuitionistischen Logik folgt aus A zwar Nicht-Nicht-A, aber nicht umgekehrt."
+  }
+]
