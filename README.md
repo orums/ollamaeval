@@ -1,13 +1,12 @@
 # ollamawd
 
-A Python toolkit for benchmarking, evaluating, and chatting with local [Ollama](https://ollama.com/) LLM servers.
+A Python toolkit for benchmarking and evaluating local [Ollama](https://ollama.com/) LLM servers.
 
 ## Features
 
 - **Benchmark** — measures tokens/second across multiple context sizes
 - **Quality tests** — automated pass/fail scoring for reasoning, German language, and coding tasks
 - **Evaluation report** — ranked model matrix with Pareto-based deletion suggestions
-- **Interactive chat** — streaming CLI client (`run.py`)
 - **Live monitoring** — real-time benchmark dashboard via PowerShell (`watch_benchmarks.ps1`)
 - **Multi-machine** — automatic environment detection (Linux/Windows), sync script for remote hosts
 
@@ -25,9 +24,6 @@ uv sync
 
 # Run full evaluation (benchmark + quality tests + report)
 uv run evaluator.py
-
-# Interactive chat
-uv run run.py
 ```
 
 ## CLI Reference — `evaluator.py`
@@ -53,14 +49,12 @@ uv run run.py
 | File | Purpose |
 | --- | --- |
 | `evaluator.py` | Main evaluation engine — benchmark, quality tests, scoring, reports |
-| `run.py` | Streaming CLI chat client |
 | `run_all.py` | Convenience wrapper: runs the full evaluation pipeline |
 | `benchmark.py` | Legacy multi-server benchmark (CSV output, multi-threaded) |
 | `config.py` | Auto-detects environment (Linux/Windows) and sets Ollama URLs |
 | `syncgkom.ps1` | Push code to remote host, pull results back via SCP |
 | `watch_benchmarks.ps1` | Live color-coded benchmark progress dashboard |
 | `updateollama.ps1` | Pull latest version of all installed Ollama models |
-| `dl-models.ps1` | Initial model download list for RTX 2000 Ada + 64 GB RAM |
 | `updateuv.ps1` | Self-update uv and all uv-managed tools |
 
 ## Output
@@ -81,7 +75,7 @@ Default endpoint: `http://localhost:11434`
 
 ## Hardware
 
-Developed and tested on a **Geekom A9** (AMD Ryzen AI 9 HX 370, 30 GB RAM + 32 GB integrated VRAM, ROCm). Works on any machine running Ollama.
+Developed and tested on a **Geekom A9** (AMD Ryzen AI 9 HX 370, 64 GB unified memory: 16 GB system RAM + 48 GB iGPU VRAM, ROCm). Works on any machine running Ollama.
 
 ## License
 

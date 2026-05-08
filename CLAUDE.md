@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**ollamawd** is a Python toolkit for benchmarking, evaluating, and chatting with local [Ollama](https://ollama.com/) LLM servers.
+**ollamawd** is a Python toolkit for benchmarking and evaluating local [Ollama](https://ollama.com/) LLM servers.
 
 ## Environment
 
@@ -26,9 +26,6 @@ uv run evaluator.py benchmark
 uv run evaluator.py quality
 uv run evaluator.py report
 
-# Interactive chat client
-uv run run.py
-
 # Legacy multi-server benchmark (CSV output)
 uv run benchmark.py
 ```
@@ -42,10 +39,6 @@ Single entry point for all evaluation tasks. CLI subcommands: `enrich`, `benchma
 ### `config.py` — Environment Detection
 
 Auto-detects whether running on the Geekom A9 (Linux, hostname GKOM) or Windows desktop, and sets `LOCAL_OLLAMA`, `REMOTE_OLLAMA`, `TARGET_OLLAMA` accordingly. Also defines `CONTEXT_SIZES`, `BENCHMARK_TIMEOUT`, `RESULTS_DIR`.
-
-### `run.py` — Interactive CLI Chat Client
-
-Connects to `POST /api/generate` with streaming. Active model set via `DEFAULT_MODEL` at the top of the file.
 
 ### `run_all.py` — Convenience Wrapper
 

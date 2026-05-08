@@ -12,7 +12,7 @@ Dieses Toolkit bewertet lokal installierte Ollama-Modelle auf dem **Geekom A9** 
 
 **Hardware Geekom A9:**
 - AMD Ryzen AI 9 HX 370, 24 Kerne
-- 30 GB RAM, 32 GB VRAM (Radeon 890M, integriert)
+- 64 GB RAM gesamt, davon 16 GB System-RAM + 48 GB VRAM (Radeon 890M, integriert)
 - Ollama läuft mit **GPU-Beschleunigung** (ROCm, `gfx1101`)
 
 ---
