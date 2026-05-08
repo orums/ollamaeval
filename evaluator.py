@@ -12,6 +12,12 @@ Verwendung:
   uv run evaluator.py evaluate           # nur Scoring + Matrix
   uv run evaluator.py report             # nur Bericht
   uv run evaluator.py exclude MODEL "GRUND"
+  uv run evaluator.py download            # neue Kandidaten herunterladen (Priority ≤ 2)
+  uv run evaluator.py delete MODEL [MODEL ...]  # Modell löschen + DB-Eintrag
+  uv run evaluator.py list               # installierte Modelle anzeigen
+  uv run evaluator.py candidates          # noch nicht installierte Kandidaten anzeigen
+  uv run evaluator.py suggest             # Löschvorschläge für schwache/dominierte Modelle
+  uv run evaluator.py import DATEI.csv   # Benchmark-Ergebnisse aus CSV importieren
 """
 
 import csv
@@ -30,6 +36,15 @@ from config import (
 )
 
 DB_FILE     = os.path.join(RESULTS_DIR, "ollamawd_data.json")
+
+
+def normalize_hf_tag(tag):
+    """Normalisiert huggingface.co-URLs auf hf.co/owner/repo[:quant]-Format."""
+    tag = tag.strip()
+    for prefix in ("https://huggingface.co/", "http://huggingface.co/", "huggingface.co/"):
+        if tag.startswith(prefix):
+            return "hf.co/" + tag[len(prefix):]
+    return tag
 REPORT_FILE = os.path.join(RESULTS_DIR, "evaluation_report.md")
 TEST_PROMPT = "Schreibe eine technische Analyse über die Vorteile von Shared Memory Architekturen in modernen APUs."
 
@@ -670,6 +685,7 @@ class OllamaEvaluator:
 
     def download(self, model):
         """Lädt ein Modell remote auf den Ziel-Ollama-Server."""
+        model = normalize_hf_tag(model)
         print(f"  Download: {model} ...")
         try:
             r = requests.post(f"{TARGET_OLLAMA}/api/pull",
@@ -715,6 +731,33 @@ class OllamaEvaluator:
             results.append({"tag": c["tag"], "ok": ok})
             time.sleep(2)
         return results
+
+    def delete_model(self, tag):
+        """Löscht ein Modell vom Ollama-Server und markiert es in der DB als excluded."""
+        tag = normalize_hf_tag(tag)
+        try:
+            r = requests.delete(f"{TARGET_OLLAMA}/api/delete",
+                                json={"name": tag}, timeout=API_TIMEOUT)
+            if r.status_code == 200:
+                print(f"  Gelöscht: {tag}")
+                self.exclude(tag, "manuell gelöscht")
+                return True
+            else:
+                print(f"  FEHLER {r.status_code}: {tag}")
+                return False
+        except Exception as e:
+            print(f"  FEHLER: {tag} — {e}")
+            return False
+
+    def list_models(self):
+        """Zeigt alle installierten Modelle auf dem Ziel-Server."""
+        installed = sorted(self._installed_models())
+        if not installed:
+            print("Keine Modelle installiert.")
+            return
+        print(f"Installierte Modelle auf {TARGET_OLLAMA} ({len(installed)}):")
+        for m in installed:
+            print(f"  {m}")
 
     # -----------------------------------------------------------------------
     # Bericht
@@ -973,6 +1016,15 @@ if __name__ == "__main__":
         ev.find_candidates()
     elif cmd == "download":
         ev.download_candidates()
+    elif cmd == "delete":
+        tags = sys.argv[2:]
+        if not tags:
+            print("Verwendung: uv run evaluator.py delete MODEL [MODEL ...]")
+        else:
+            for tag in tags:
+                ev.delete_model(tag)
+    elif cmd == "list":
+        ev.list_models()
     elif cmd == "exclude":
         if len(sys.argv) < 4:
             print("Verwendung: uv run evaluator.py exclude MODEL 'GRUND'")

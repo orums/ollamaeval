@@ -1,6 +1,6 @@
 # Geekom A9 — Modell-Evaluation
 
-**Stand:** 2026-05-08 09:52  
+**Stand:** 2026-05-08 00:16  
 **Modelle gesamt:** 23  
 **Kontextgrössen:** 32768 / 65536  
 **Mindest-TPS:** 5  
